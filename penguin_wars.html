@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penguin Wars — Battle Royale</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #07111f;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .glass-panel {
+      background: rgba(10, 22, 40, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 1rem;
+      box-shadow: 0 12px 30px rgba(2, 8, 23, 0.55);
+    }
+    .game-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .game-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .game-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+  </style>
+</head>
+<body class="text-slate-100">
+  <!-- Full-Viewport Game Arena Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top Status Bar -->
+  <div id="hud-top" class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <span class="font-black tracking-wide text-sm sm:text-base text-sky-300">🐧 PENGUIN WARS</span>
+      <span id="hud-role-badge" class="hidden px-2 py-0.5 text-xs font-extrabold rounded-md bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950">OWNER</span>
+      <span id="hud-user-label" class="text-xs font-bold text-emerald-300 hidden md:inline">@Carlos</span>
+      <span id="hud-map-label" class="text-xs font-semibold text-slate-300 hidden sm:inline">Frozen Kingdom</span>
+    </div>
+
+    <div class="glass-panel px-3.5 py-2 flex items-center gap-4 text-xs sm:text-sm font-bold pointer-events-auto">
+      <span class="text-amber-300">🪙 <span id="hud-coins">200</span></span>
+      <span class="text-rose-300">🍬 <span id="hud-canes">50</span></span>
+      <span class="text-emerald-300">⚔️ KOs: <span id="hud-kills">0</span></span>
+      <span class="text-sky-300">👥 Alive: <span id="hud-alive">16</span></span>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-owner-panel" class="game-btn hidden glass-panel px-3 py-2 text-xs font-black text-amber-300 border-amber-400/60 hover:bg-amber-500/20">
+        👑 Owner Panel
+      </button>
+      <button id="btn-auth" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-slate-800/90">
+        Login / Sign Up
+      </button>
+      <button id="btn-home" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-amber-300 hover:bg-slate-800/90">
+        Home
+      </button>
+      <button id="btn-friends" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-cyan-300 hover:bg-slate-800/90">
+        👥 Friends (<span id="hud-party-count">1</span>)
+      </button>
+      <button id="btn-servers" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-slate-800/90">
+        🌐 Servers (<span id="hud-server-pop">16/20</span>)
+      </button>
+      <button id="btn-quests" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-purple-300 hover:bg-slate-800/90">
+        Quests
+      </button>
+      <button id="btn-toggle-skins" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-sky-200 hover:bg-slate-800/90">
+        Penguins & Skins
+      </button>
+      <button id="btn-switch-map" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-sky-200 hover:bg-slate-800/90">
+        Next Map
+      </button>
+      <button id="btn-restart" class="game-btn glass-panel px-3 py-2 text-xs font-extrabold text-emerald-300 hover:bg-slate-800/90">
+        New Round
+      </button>
+    </div>
+  </div>
+
+  <!-- Home Page Overlay -->
+  <div id="home-overlay" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass-panel max-w-lg w-full p-6 sm:p-8 text-center border-sky-400/40">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black tracking-wider uppercase mb-3">
+        👑 OWNER EDITION • BATTLE ROYALE
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
+        🐧 PENGUIN WARS
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-300 mb-6">
+        Deploy into the snowy arena as <span class="text-amber-300 font-bold">Soldier Cat (OWNER)</span> with 999,999 one-shot blasts and Tactical Nukes, or switch between 10 fighters and 8 maps.
+      </p>
+
+      <div class="grid grid-cols-2 gap-3 mb-6 text-left">
+        <div class="rounded-xl bg-slate-900/85 border border-slate-700/80 p-3">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Active Fighter</div>
+          <div id="home-char-name" class="text-sm font-black text-amber-300 mt-0.5">🐱 Soldier Cat (OWNER)</div>
+          <div id="home-char-perk" class="text-[11px] text-emerald-300 mt-0.5">⚡ 999,999 One-Shot + ☢️ Nuke</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/85 border border-slate-700/80 p-3">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Arena & Mode</div>
+          <div id="home-map-name" class="text-sm font-black text-sky-300 mt-0.5">Frozen Kingdom</div>
+          <div id="home-mode-desc" class="text-[11px] text-cyan-300 mt-0.5">Solo • Free-For-All</div>
+        </div>
+      </div>
+
+      <!-- Mode Selector (Solo / Duos / Squads / TDM) -->
+      <div class="mb-4 text-left">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Select Game Mode</span>
+          <span id="home-squad-preview" class="text-[11px] font-bold text-cyan-300">Party: Solo</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" data-mode="solo" class="mode-btn game-btn py-2 px-2 rounded-xl text-xs font-black bg-sky-500 text-slate-950 border border-sky-300">
+            🧍 Solo
+          </button>
+          <button type="button" data-mode="duos" class="mode-btn game-btn py-2 px-2 rounded-xl text-xs font-black bg-slate-900/90 text-slate-300 border border-slate-700">
+            👥 Duos
+          </button>
+          <button type="button" data-mode="squads" class="mode-btn game-btn py-2 px-2 rounded-xl text-xs font-black bg-slate-900/90 text-slate-300 border border-slate-700">
+            🛡️ Squads
+          </button>
+          <button type="button" data-mode="tdm" class="mode-btn game-btn py-2 px-2 rounded-xl text-xs font-black bg-slate-900/90 text-slate-300 border border-slate-700">
+            ⚔️ 6v6 TDM
+          </button>
+        </div>
+      </div>
+
+      <!-- Lobby Population Selector (Play with Bots or Humans) -->
+      <div class="mb-5 text-left">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Lobby Opponents & Teammates</span>
+          <span id="home-lobby-type-label" class="text-[11px] font-bold text-emerald-300">🧑 Humans Server (Max 20)</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-lobby="bots" class="lobby-type-btn game-btn py-2 px-2.5 rounded-xl text-xs font-black bg-slate-900/90 text-slate-300 border border-slate-700">
+            🤖 Bots
+          </button>
+          <button type="button" data-lobby="humans" class="lobby-type-btn game-btn py-2 px-2.5 rounded-xl text-xs font-black bg-emerald-400 text-slate-950 border border-emerald-200">
+            🧑 Humans (20P)
+          </button>
+          <button type="button" id="btn-home-servers" class="game-btn py-2 px-2.5 rounded-xl text-xs font-black bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">
+            🌐 Servers
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="btn-play-now" class="game-btn flex-1 py-3.5 px-5 rounded-xl font-black text-sm sm:text-base bg-gradient-to-r from-sky-400 via-teal-300 to-emerald-400 text-slate-950 shadow-lg shadow-sky-500/30">
+          ▶ PLAY NOW
+        </button>
+        <button id="btn-home-friends" class="game-btn py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600">
+          👥 Friends & Squad
+        </button>
+        <button id="btn-home-skins" class="game-btn py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600">
+          🐧 Shop
+        </button>
+        <button id="btn-home-quests" class="game-btn py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-purple-200 border border-slate-600">
+          📜 Quests
+        </button>
+        <button id="btn-home-map" class="game-btn py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600">
+          🗺️ Map
+        </button>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-700/70 flex items-center justify-between text-xs text-slate-400">
+        <span>Controls: <strong class="text-slate-200">WASD</strong> Move • <strong class="text-slate-200">Click</strong> Shoot • <strong class="text-slate-200">N</strong> Nuke • <strong class="text-slate-200">E</strong> Emote</span>
+        <div class="flex items-center gap-3">
+          <button id="btn-home-owner" class="hidden text-amber-300 font-black hover:underline">👑 Owner Panel</button>
+          <button id="btn-home-auth" class="text-emerald-300 font-bold hover:underline">🔐 Switch Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Command Panel Modal -->
+  <div id="owner-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-2xl max-h-[85vh] flex flex-col p-6 border-amber-400/50">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+        <div>
+          <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">Verified Owner Access Only</span>
+          <h2 class="text-xl font-black text-white">👑 Owner Command & Admin Panel</h2>
+        </div>
+        <button id="btn-close-owner" class="game-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+          Close ✕
+        </button>
+      </div>
+
+      <div class="overflow-y-auto py-4 space-y-5">
+        <!-- Cheat Toggles -->
+        <div>
+          <h3 class="text-xs font-black uppercase tracking-wider text-sky-300 mb-2.5">⚡ Owner Cheats & Arena Powers</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="cheat-inf-hp" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-white">🛡️ Infinite Health (God Mode)</div>
+                <div class="text-[11px] text-slate-400">Take 0 damage from all attacks</div>
+              </div>
+              <span id="cheat-inf-hp-status" class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-800 text-slate-400">OFF</span>
+            </button>
+
+            <button id="cheat-one-shot" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-white">💥 999,999 One-Shot Any Skin</div>
+                <div class="text-[11px] text-slate-400">Instant KO with any penguin</div>
+              </div>
+              <span id="cheat-one-shot-status" class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-800 text-slate-400">OFF</span>
+            </button>
+
+            <button id="cheat-super-speed" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-white">⚡ Hyper Speed Boost</div>
+                <div class="text-[11px] text-slate-400">Move at 2x supersonic speed</div>
+              </div>
+              <span id="cheat-super-speed-status" class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-800 text-slate-400">OFF</span>
+            </button>
+
+            <button id="cheat-nuke-now" type="button" class="game-btn p-3 rounded-xl bg-gradient-to-r from-red-600/30 to-amber-500/30 border border-amber-400/50 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-amber-300">☢️ Instant Tactical Nuke</div>
+                <div class="text-[11px] text-slate-300">Reset cooldown & wipe arena</div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black bg-amber-400 text-slate-950">TRIGGER</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Instant Currency & Unlock Actions -->
+        <div>
+          <h3 class="text-xs font-black uppercase tracking-wider text-emerald-300 mb-2.5">💰 Economy & Unlocks</h3>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="cheat-add-coins" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-amber-400/20 border border-amber-400/50 text-xs font-black text-amber-300">
+              +10,000 Coins 🪙
+            </button>
+            <button id="cheat-add-canes" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs font-black text-rose-300">
+              +1,000 Candy Canes 🍬
+            </button>
+            <button id="cheat-unlock-all" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-xs font-black text-sky-300">
+              🔓 Unlock All Penguins
+            </button>
+            <button id="cheat-full-heal" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-xs font-black text-emerald-300">
+              ❤️ Full Restore HP
+            </button>
+          </div>
+        </div>
+
+        <!-- Owner Abuse Chaos Panel -->
+        <div>
+          <h3 class="text-xs font-black uppercase tracking-wider text-rose-400 mb-2.5">😈 Owner Abuse Panel (Arena Chaos)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="abuse-giant-mode" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-rose-500/40 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-rose-300">🦖 Giant Titan Cat (2.2x Size)</div>
+                <div class="text-[11px] text-slate-400">Tower over the entire snow arena</div>
+              </div>
+              <span id="abuse-giant-status" class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-800 text-slate-400">OFF</span>
+            </button>
+
+            <button id="abuse-freeze-all" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-cyan-500/40 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-cyan-300">🧊 Deep Freeze All Rivals</div>
+                <div class="text-[11px] text-slate-400">Turn enemies into ice cubes for 6s</div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black bg-cyan-400 text-slate-950">FREEZE</span>
+            </button>
+
+            <button id="abuse-fling-all" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-amber-500/40 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-amber-300">🌪️ Mega Fling & Launch Rivals</div>
+                <div class="text-[11px] text-slate-400">Blast all enemies flying across the map</div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black bg-amber-400 text-slate-950">FLING</span>
+            </button>
+
+            <button id="abuse-black-hole" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-purple-500/40 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-purple-300">🌀 Gravity Vortex Pull</div>
+                <div class="text-[11px] text-slate-400">Suck every rival right into your claws</div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black bg-purple-400 text-slate-950">PULL</span>
+            </button>
+
+            <button id="abuse-lightning-storm" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-yellow-400/50 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-yellow-300">⚡ Smite Random Rival</div>
+                <div class="text-[11px] text-slate-400">Zap a rival with 999,999 owner lightning</div>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black bg-yellow-300 text-slate-950">SMITE</span>
+            </button>
+
+            <button id="abuse-tiny-enemies" type="button" class="game-btn p-3 rounded-xl bg-slate-900/90 border border-emerald-500/40 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-black text-emerald-300">🐜 Shrink All Rivals</div>
+                <div class="text-[11px] text-slate-400">Shrink enemies to tiny ant size</div>
+              </div>
+              <span id="abuse-tiny-status" class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-800 text-slate-400">OFF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Give Out Admin & Owner to Accounts -->
+        <div>
+          <h3 class="text-xs font-black uppercase tracking-wider text-purple-300 mb-2">🛡️ Give Out Admin & Owner Privileges</h3>
+          <form id="admin-grant-form" class="flex flex-wrap gap-2 mb-3">
+            <input id="admin-target-username" type="text" placeholder="Enter player username..."
+              class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-400" />
+            <button type="submit" class="game-btn px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-black text-xs">
+              Grant Admin
+            </button>
+            <button id="btn-grant-owner-user" type="button" class="game-btn px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">
+              👑 Grant Owner
+            </button>
+          </form>
+          <p id="owner-panel-msg" class="text-xs font-bold text-amber-300 mb-2 min-h-[1rem]"></p>
+          <div id="admin-users-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign Up & Login Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="glass-panel max-w-md w-full p-6 border-emerald-400/40">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-[11px] font-black uppercase tracking-wider text-emerald-300">Cross-Platform ID Required</span>
+          <h2 id="auth-modal-title" class="text-xl font-black text-white">Penguin Wars Account</h2>
+        </div>
+        <button id="btn-close-auth" class="game-btn hidden px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+          ✕
+        </button>
+      </div>
+
+      <!-- Mode Switch Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-900/90 border border-slate-700/80 mb-4">
+        <button id="tab-login" type="button" class="py-2 rounded-lg text-xs font-black bg-sky-500 text-slate-950">
+          Login
+        </button>
+        <button id="tab-signup" type="button" class="py-2 rounded-lg text-xs font-black text-slate-300 hover:text-white">
+          Sign Up
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-3 text-left">
+        <div>
+          <label for="auth-username" class="block text-xs font-bold text-slate-300 mb-1">Username</label>
+          <input id="auth-username" type="text" required autocomplete="off" placeholder="Enter username"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div id="signup-email-wrap" class="hidden">
+          <label for="auth-email" class="block text-xs font-bold text-slate-300 mb-1">Email Address</label>
+          <input id="auth-email" type="email" autocomplete="off" placeholder="player@penguinwars.gg"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label for="auth-password" class="block text-xs font-bold text-slate-300 mb-1">Passkey / Password</label>
+          <input id="auth-password" type="password" required autocomplete="new-password" placeholder="Enter passkey"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div id="signup-platform-wrap" class="hidden">
+          <label for="auth-platform" class="block text-xs font-bold text-slate-300 mb-1">Platform</label>
+          <select id="auth-platform"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400">
+            <option value="Web Browser">Web Browser</option>
+            <option value="Windows PC">Windows PC</option>
+            <option value="Mac">Mac</option>
+            <option value="Android">Android</option>
+            <option value="iOS">iOS</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="auth-owner-pass" class="block text-xs font-bold text-amber-300 mb-1">Owner Key (Optional — Only for You)</label>
+          <input id="auth-owner-pass" type="password" autocomplete="new-password" placeholder="Leave blank for standard player"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-amber-500/40 text-sm text-white focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <p id="auth-status" class="text-xs font-bold text-emerald-300 min-h-[1.1rem]"></p>
+
+        <button id="btn-auth-submit" type="submit"
+          class="game-btn w-full py-2.5 rounded-xl font-black text-sm bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-950">
+          Login to Game
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Kill Feed -->
+  <div id="kill-feed" class="fixed top-16 right-3 z-20 flex flex-col gap-1.5 items-end pointer-events-none max-w-xs"></div>
+
+  <!-- In-Game Arena & Server Chat -->
+  <div id="chat-box" class="fixed bottom-28 left-4 z-20 w-72 sm:w-80 glass-panel p-2.5 pointer-events-auto border-sky-400/30">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="text-[11px] font-black uppercase tracking-wider text-sky-300">💬 Server Chat</span>
+      <div class="flex items-center gap-1">
+        <button type="button" data-quick-chat="GG!" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200">GG!</button>
+        <button type="button" data-quick-chat="On me!" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300">On me!</button>
+        <button type="button" data-quick-chat="Watch out!" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-amber-300">Watch out!</button>
+        <button type="button" id="btn-toggle-chat" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-black text-slate-300">−</button>
+      </div>
+    </div>
+    <div id="chat-body">
+      <div id="chat-messages" class="h-28 overflow-y-auto space-y-1 text-xs pr-1 mb-2 select-text"></div>
+      <form id="chat-form" class="flex gap-1.5">
+        <input id="chat-input" type="text" maxlength="120" placeholder="Press Enter to chat..."
+          class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900/95 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-400" />
+        <button type="submit" class="game-btn px-2.5 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs">
+          Send
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bottom Action & Health HUD -->
+  <div id="hud-bottom" class="fixed bottom-4 left-4 right-4 z-20 flex flex-wrap items-end justify-between gap-3 pointer-events-none">
+    <!-- Health & Shield -->
+    <div class="glass-panel p-3 w-64 sm:w-72 pointer-events-auto">
+      <div class="flex justify-between text-xs font-extrabold mb-1">
+        <span id="hud-char-name" class="text-amber-300">🐱 Soldier Cat (OWNER)</span>
+        <span id="hud-hp-text" class="text-emerald-300">250 / 250 HP</span>
+      </div>
+      <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden mb-2">
+        <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-150" style="width: 100%"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-slate-300 font-semibold">
+        <span>WASD / Arrows: Move</span>
+        <span>Click: Shoot</span>
+        <span>E: Emote</span>
+      </div>
+    </div>
+
+    <!-- Tactical Nuke & Emote Controls -->
+    <div class="flex items-center gap-2.5 pointer-events-auto">
+      <button id="btn-emote" class="game-btn glass-panel px-4 py-3 font-extrabold text-xs sm:text-sm text-sky-200 border-sky-400/40">
+        💃 EMOTE [E]
+      </button>
+      <button id="btn-nuke" class="game-btn px-5 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 text-slate-950 shadow-lg shadow-orange-600/40 border border-yellow-200/60">
+        ☢️ NUKE [N]
+      </button>
+    </div>
+  </div>
+
+  <!-- Character / Skin Selector Drawer -->
+  <div id="skin-drawer" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/75 p-4">
+    <div class="glass-panel w-full max-w-2xl max-h-[82vh] flex flex-col p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+        <div>
+          <h2 class="text-lg font-black text-white">Penguin Types & Skins Shop</h2>
+          <p id="shop-coin-subtitle" class="text-xs text-amber-300 font-bold">Earn coins from eliminations, victories & quests to unlock penguins!</p>
+        </div>
+        <button id="btn-close-skins" class="game-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+          Close ✕
+        </button>
+      </div>
+      <div id="skin-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto py-4"></div>
+    </div>
+  </div>
+
+  <!-- Quests Modal -->
+  <div id="quests-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/75 p-4">
+    <div class="glass-panel w-full max-w-xl max-h-[82vh] flex flex-col p-5 border-purple-400/40">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+        <div>
+          <h2 class="text-lg font-black text-white">📜 Battle Quests</h2>
+          <p class="text-xs text-slate-300">Complete elimination, emote, crate & victory quests for big coin rewards!</p>
+        </div>
+        <button id="btn-close-quests" class="game-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+          Close ✕
+        </button>
+      </div>
+      <div id="quests-list" class="space-y-3 overflow-y-auto py-4"></div>
+    </div>
+  </div>
+
+  <!-- Friends & Squad Party Modal -->
+  <div id="friends-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/80 p-4">
+    <div class="glass-panel w-full max-w-xl max-h-[84vh] flex flex-col p-5 border-cyan-400/40">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+        <div>
+          <h2 class="text-lg font-black text-white">👥 Friends & Squad Lobby</h2>
+          <p class="text-xs text-cyan-300">Send friend requests, accept invites, and send squad requests that must be accepted to join your team!</p>
+        </div>
+        <button id="btn-close-friends" class="game-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+          Close ✕
+        </button>
+      </div>
+
+      <div class="overflow-y-auto py-4 space-y-4">
+        <!-- Active Squad Banner -->
+        <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-400/40">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-black uppercase tracking-wider text-cyan-300">Active Party Squad (Max 4)</span>
+            <span id="party-mode-badge" class="text-[11px] font-bold text-slate-300">Mode: SOLO</span>
+          </div>
+          <div id="party-members-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Incoming Friend & Squad Requests -->
+        <div id="incoming-requests-section" class="space-y-2">
+          <h3 class="text-xs font-black uppercase tracking-wider text-amber-300">📩 Incoming Requests</h3>
+          <div id="incoming-requests-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Send Friend Request Input -->
+        <form id="add-friend-form" class="flex gap-2">
+          <input id="friend-username-input" type="text" placeholder="Enter username to send friend request (e.g. PolarStorm)..."
+            class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400" />
+          <button type="submit" class="game-btn px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs">
+            Send Friend Req
+          </button>
+        </form>
+        <p id="friends-status-msg" class="text-xs font-bold text-emerald-300 min-h-[1rem]"></p>
+
+        <!-- Friends List -->
+        <div>
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Your Friends List</h3>
+          <div id="friends-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 20-Player Human Servers Modal -->
+  <div id="servers-modal" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/80 p-4">
+    <div class="glass-panel w-full max-w-2xl max-h-[84vh] flex flex-col p-5 border-emerald-400/40">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+        <div>
+          <h2 class="text-lg font-black text-white">🌐 Human Servers (Up to 20 Players)</h2>
+          <p class="text-xs text-emerald-300">Select a human server room to join matches with up to 20 players in the arena!</p>
+        </div>
+        <button id="btn-close-servers" class="game-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+          Close ✕
+        </button>
+      </div>
+      <div id="servers-list" class="space-y-2.5 overflow-y-auto py-4"></div>
+    </div>
+  </div>
+
+  <!-- Match End Overlay -->
+  <div id="match-overlay" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/80 p-4">
+    <div class="glass-panel p-6 max-w-md w-full text-center">
+      <div id="result-badge" class="text-xs font-black uppercase tracking-widest text-amber-300 mb-1">VICTORY ROYALE</div>
+      <h2 id="result-title" class="text-3xl font-black text-white mb-2">Arena Cleared!</h2>
+      <p id="result-stats" class="text-sm text-slate-300 mb-5">Eliminations: 0 • Coins Earned: +0</p>
+      <button id="btn-play-again" class="game-btn w-full py-3 rounded-xl font-black text-sm bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-950">
+        Play Next Round
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // AUDIO SYNTHESIZER (Web Audio API - Zero External Audio Files Required)
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, endFreq, duration, type = 'triangle', gainVal = 0.14, delay = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function playNoise(duration, gainVal = 0.25) {
+        const c = ensureCtx();
+        if (!c) return;
+        const bufferSize = Math.floor(c.sampleRate * duration);
+        const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+        }
+        const src = c.createBufferSource();
+        const gain = c.createGain();
+        src.buffer = buffer;
+        gain.gain.setValueAtTime(gainVal, c.currentTime);
+        src.connect(gain);
+        gain.connect(c.destination);
+        src.start();
+      }
+
+      return {
+        shoot(isOneShot) {
+          if (isOneShot) {
+            playTone(760, 110, 0.16, 'sawtooth', 0.16);
+            playNoise(0.12, 0.15);
+          } else {
+            playTone(520, 210, 0.09, 'triangle', 0.1);
+          }
+        },
+        hit(isKO) {
+          if (isKO) {
+            playTone(300, 75, 0.22, 'square', 0.14);
+            playNoise(0.18, 0.16);
+          } else {
+            playTone(240, 140, 0.07, 'sine', 0.1);
+          }
+        },
+        emote() {
+          playTone(440, 660, 0.11, 'triangle', 0.12, 0);
+          playTone(660, 880, 0.14, 'triangle', 0.12, 0.11);
+        },
+        nuke() {
+          playTone(540, 920, 0.22, 'sawtooth', 0.14, 0);
+          playTone(540, 920, 0.22, 'sawtooth', 0.14, 0.24);
+          playTone(150, 28, 1.15, 'sawtooth', 0.28, 0.45);
+          playNoise(1.2, 0.4);
+        }
+      };
+    })();
+
+    // =========================================================================
+    // ROSTER & MAPS DATA
+    // =========================================================================
+    const ROSTER = [
+      {
+        id: 'soldier_cat',
+        name: 'Soldier Cat (OWNER)',
+        rarity: 'OWNER-ONLY',
+        cost: 0,
+        ownerOnly: true,
+        color: '#7c7468',
+        accent: '#6b705c',
+        isOwnerCat: true,
+        oneShot: true,
+        hasNuke: true,
+        hp: 250,
+        speed: 295
+      },
+      { id: 'street_penguin', name: 'Street Penguin', rarity: 'STARTER', cost: 0, color: '#475569', accent: '#38bdf8', hp: 125, speed: 265 },
+      { id: 'santa_penguin', name: 'Santa Penguin', rarity: 'RARE', cost: 300, color: '#dc2626', accent: '#ffffff', hp: 130, speed: 265 },
+      { id: 'cyber_jerome', name: 'Cyber Jerome', rarity: 'EPIC', cost: 600, color: '#06b6d4', accent: '#34d399', hp: 135, speed: 275 },
+      { id: 'ice_emperor', name: 'Ice Emperor', rarity: 'EPIC', cost: 850, color: '#0284c7', accent: '#bae6fd', hp: 135, speed: 268 },
+      { id: 'penguin_king', name: 'Penguin King', rarity: 'LEGENDARY', cost: 1200, color: '#7c3aed', accent: '#fbbf24', hp: 145, speed: 265 },
+      { id: 'shadow_ninja', name: 'Shadow Ninja', rarity: 'LEGENDARY', cost: 1500, color: '#1e293b', accent: '#ef4444', hp: 140, speed: 290 },
+      { id: 'galaxy_penguin', name: 'Galaxy Penguin', rarity: 'CELESTIAL', cost: 2200, color: '#6366f1', accent: '#e879f9', hp: 145, speed: 275 },
+      { id: 'christmas_king_ducky', name: 'Christmas King Ducky', rarity: 'MYTHIC', cost: 3000, color: '#ef4444', accent: '#fde047', hp: 150, speed: 270 },
+      { id: 'ducky', name: 'Ducky', rarity: 'ARTIFACT', cost: 4500, color: '#facc15', accent: '#f97316', hp: 160, speed: 280 }
+    ];
+
+    const QUESTS_TEMPLATE = [
+      { id: 'q_elims_3', title: 'First Strike', desc: 'Eliminate 3 rivals in battle', type: 'kills', target: 3, reward: 350 },
+      { id: 'q_elims_10', title: 'Snowstorm Hunter', desc: 'Eliminate 10 rivals total', type: 'kills', target: 10, reward: 900 },
+      { id: 'q_crates_2', title: 'Supply Raider', desc: 'Smash 2 golden supply crates', type: 'crates', target: 2, reward: 300 },
+      { id: 'q_emotes_2', title: 'Victory Taunt', desc: 'Use an emote 2 times in the arena', type: 'emotes', target: 2, reward: 250 },
+      { id: 'q_wins_1', title: 'Arena Champion', desc: 'Win 1 Battle Royale match', type: 'wins', target: 1, reward: 1200 }
+    ];
+
+    const MAPS = [
+      { name: 'Frozen Kingdom', snowTop: '#dbeafe', snowBottom: '#93c5fd', obstacle: '#38bdf8', accent: '#0284c7' },
+      { name: 'Penguin Village', snowTop: '#e0f2fe', snowBottom: '#bae6fd', obstacle: '#f97316', accent: '#ea580c' },
+      { name: 'Ice Mountain', snowTop: '#f1f5f9', snowBottom: '#cbd5e1', obstacle: '#64748b', accent: '#334155' },
+      { name: 'Christmas Wonderland', snowTop: '#fef2f2', snowBottom: '#fecaca', obstacle: '#ef4444', accent: '#16a34a' },
+      { name: 'Arctic City', snowTop: '#e2e8f0', snowBottom: '#94a3b8', obstacle: '#0ea5e9', accent: '#1e293b' },
+      { name: 'Snowstorm Island', snowTop: '#cffafe', snowBottom: '#67e8f9', obstacle: '#0891b2', accent: '#164e63' },
+      { name: 'Frozen Volcano', snowTop: '#fde68a', snowBottom: '#fca5a5', obstacle: '#dc2626', accent: '#7c2d12' },
+      { name: 'Glacier Valley', snowTop: '#eff6ff', snowBottom: '#bfdbfe', obstacle: '#3b82f6', accent: '#1d4ed8' }
+    ];
+
+    const EMOTES = ['💃 Floss', '🕺 Griddy', '🤸 Backflip', '🌙 Moonwalk', '😂 Hehehe', '🐀 Rat Dance'];
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      worldSize: 2400,
+      mapIndex: 0,
+      gameMode: 'solo', // 'solo' | 'duos' | 'squads' | 'tdm'
+      lobbyType: 'humans', // 'bots' | 'humans'
+      maxServerPlayers: 20,
+      selectedServerId: 'na-1',
+      servers: [
+        { id: 'na-1', name: 'NA-East Frost #1', region: 'North America', players: 16, maxPlayers: 20, ping: '22ms' },
+        { id: 'eu-1', name: 'EU-Central Glacier #2', region: 'Europe', players: 19, maxPlayers: 20, ping: '38ms' },
+        { id: 'as-1', name: 'AP-South Snowstorm #3', region: 'Asia-Pacific', players: 14, maxPlayers: 20, ping: '19ms' },
+        { id: 'br-1', name: 'BR-South Blizzard #4', region: 'South America', players: 18, maxPlayers: 20, ping: '46ms' },
+        { id: 'pro-1', name: 'Ranked 20P Arena #5', region: 'Global', players: 20, maxPlayers: 20, ping: '29ms' }
+      ],
+      friends: [
+        { username: 'FrostyAce', status: 'Online', skinId: 'cyber_jerome' },
+        { username: 'GlacierKing', status: 'Online', skinId: 'penguin_king' },
+        { username: 'SnowNinja99', status: 'Online', skinId: 'shadow_ninja' },
+        { username: 'DuckyPro', status: 'In Lobby', skinId: 'ducky' }
+      ],
+      outgoingFriendRequests: [],
+      incomingFriendRequests: [
+        { username: 'ArcticValkyrie', status: 'Online', skinId: 'ice_emperor' }
+      ],
+      pendingSquadInvites: [],
+      incomingSquadRequests: [],
+      partyMembers: [],
+      selectedCharId: 'street_penguin',
+      unlockedSkins: ['street_penguin'],
+      questStats: { kills: 0, crates: 0, emotes: 0, wins: 0 },
+      claimedQuests: [],
+      ownerPassKey: 'saira',
+      users: [
+        {
+          username: 'Carlos',
+          email: 'carlos@penguinwars.gg',
+          password: 'suhran',
+          platform: 'Web Browser',
+          isOwner: true,
+          isAdmin: true
+        }
+      ],
+      account: { username: 'Carlos', platform: 'Web Browser', isOwner: false, isAdmin: false, loggedIn: false },
+      cheats: {
+        infHealth: false,
+        oneShotAnySkin: false,
+        superSpeed: false,
+        giantMode: false,
+        tinyEnemies: false
+      },
+      freezeTimer: 0,
+      lightningBolts: [],
+      authMode: 'login',
+      coins: 200,
+      candyCanes: 50,
+      kills: 0,
+      matchOver: false,
+      screenShake: 0,
+      nukeFlash: 0,
+      nukeWaveRadius: 0,
+      nukeWaveActive: false,
+      nukeCooldown: 0,
+      keys: {},
+      mouse: { x: window.innerWidth / 2, y: window.innerHeight / 2, down: false, fireTimer: 0 },
+      player: null,
+      bots: [],
+      projectiles: [],
+      obstacles: [],
+      particles: [],
+      floatingTexts: [],
+      killFeed: [],
+      chatMessages: [
+        { sender: 'System', role: 'SYSTEM', text: 'Welcome to Penguin Wars! Press Enter to chat with the server.' },
+        { sender: 'FrostyAce', role: 'PLAYER', text: 'Glhf everyone in the arena!' }
+      ],
+      chatMinimized: false
+    };
+
+    // =========================================================================
+    // CANVAS RESIZE & HELPERS
+    // =========================================================================
+    function resizeCanvas() {
+      state.width = window.innerWidth;
+      state.height = window.innerHeight;
+      canvas.width = state.width;
+      canvas.height = state.height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function renderKillFeed() {
+      const el = document.getElementById('kill-feed');
+      el.innerHTML = state.killFeed
+        .map(item => `<div class="glass-panel px-3 py-1 text-xs font-bold text-amber-200 border-amber-400/30">${item.text}</div>`)
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById('chat-messages');
+      if (!container) return;
+      container.innerHTML = state.chatMessages
+        .map(msg => {
+          const badge =
+            msg.role === 'OWNER'
+              ? '<span class="px-1 py-0.2 rounded bg-amber-400 text-slate-950 text-[9px] font-black mr-1">OWNER</span>'
+              : msg.role === 'ADMIN'
+              ? '<span class="px-1 py-0.2 rounded bg-purple-400 text-slate-950 text-[9px] font-black mr-1">ADMIN</span>'
+              : msg.role === 'SYSTEM'
+              ? '<span class="px-1 py-0.2 rounded bg-sky-400/20 text-sky-300 text-[9px] font-black mr-1">INFO</span>'
+              : '';
+          const nameColor =
+            msg.role === 'OWNER'
+              ? 'text-amber-300'
+              : msg.role === 'ADMIN'
+              ? 'text-purple-300'
+              : msg.role === 'SYSTEM'
+              ? 'text-sky-300'
+              : 'text-emerald-300';
+          return `<div class="leading-snug break-words">${badge}<span class="font-extrabold ${nameColor}">${escapeHtml(msg.sender)}:</span> <span class="text-slate-100">${escapeHtml(msg.text)}</span></div>`;
+        })
+        .join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendChatMessage(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return;
+      const role = state.account.isOwner ? 'OWNER' : state.account.isAdmin ? 'ADMIN' : 'PLAYER';
+      const sender = state.account.loggedIn ? state.account.username : 'Guest';
+      state.chatMessages.push({ sender, role, text });
+      if (state.chatMessages.length > 40) state.chatMessages.shift();
+      renderChatMessages();
+
+      if (state.lobbyType === 'humans') {
+        const replies = ['GG!', 'Watch the middle crates!', 'Nice shot!', 'Team up?', 'Let’s go!'];
+        const activeHumans = state.bots.filter(b => b.hp > 0);
+        if (activeHumans.length > 0 && Math.random() < 0.55) {
+          const responder = activeHumans[Math.floor(Math.random() * activeHumans.length)];
+          const cleanName = responder.name.replace(/^[^\w]+/, '').split('#')[0].trim() || 'Player';
+          setTimeout(() => {
+            state.chatMessages.push({
+              sender: cleanName,
+              role: 'PLAYER',
+              text: replies[Math.floor(Math.random() * replies.length)]
+            });
+            if (state.chatMessages.length > 40) state.chatMessages.shift();
+            renderChatMessages();
+          }, 700 + Math.random() * 900);
+        }
+      }
+    }
+
+    function addKillFeed(text) {
+      state.killFeed.unshift({ text, timer: 4.5 });
+      if (state.killFeed.length > 5) state.killFeed.pop();
+      renderKillFeed();
+    }
+
+    function addFloatingText(x, y, text, color = '#fbbf24') {
+      state.floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function spawnParticles(x, y, color, count = 12, speed = 180) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.45 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function getActiveChar() {
+      const found = ROSTER.find(c => c.id === state.selectedCharId) || ROSTER[1];
+      if (found.ownerOnly && !state.account.isOwner) {
+        state.selectedCharId = 'street_penguin';
+        return ROSTER[1];
+      }
+      return found;
+    }
+
+    function getActiveServer() {
+      return state.servers.find(s => s.id === state.selectedServerId) || state.servers[0];
+    }
+
+    function advanceQuest(type, amount = 1) {
+      state.questStats[type] = (state.questStats[type] || 0) + amount;
+      QUESTS_TEMPLATE.forEach(q => {
+        if (q.type === type && !state.claimedQuests.includes(q.id) && state.questStats[type] >= q.target) {
+          state.claimedQuests.push(q.id);
+          state.coins += q.reward;
+          addKillFeed(`📜 Quest Complete: ${q.title} (+${q.reward} 🪙)`);
+        }
+      });
+    }
+
+    function syncHUD() {
+      const char = getActiveChar();
+      const map = MAPS[state.mapIndex];
+      const srv = getActiveServer();
+      const isOneShot = (char.oneShot && state.account.isOwner) || (state.account.isOwner && state.cheats.oneShotAnySkin);
+      const canNuke = (char.hasNuke && state.account.isOwner) || state.account.isOwner || state.account.isAdmin;
+
+      document.getElementById('hud-map-label').textContent = map.name;
+      document.getElementById('hud-coins').textContent = state.coins;
+      document.getElementById('hud-canes').textContent = state.candyCanes;
+      document.getElementById('hud-kills').textContent = state.kills;
+      document.getElementById('hud-char-name').textContent = char.name;
+      document.getElementById('hud-party-count').textContent = 1 + state.partyMembers.length;
+      document.getElementById('hud-server-pop').textContent = `${srv.players}/${srv.maxPlayers}`;
+
+      const roleBadge = document.getElementById('hud-role-badge');
+      if (state.account.isOwner) {
+        roleBadge.textContent = 'OWNER';
+        roleBadge.classList.remove('hidden');
+      } else if (state.account.isAdmin) {
+        roleBadge.textContent = 'ADMIN';
+        roleBadge.classList.remove('hidden');
+      } else {
+        roleBadge.classList.add('hidden');
+      }
+
+      const userLabel = document.getElementById('hud-user-label');
+      if (state.account.loggedIn) {
+        userLabel.textContent = `@${state.account.username}`;
+        userLabel.classList.remove('hidden');
+        document.getElementById('btn-auth').textContent = `@${state.account.username}`;
+      } else {
+        userLabel.classList.add('hidden');
+        document.getElementById('btn-auth').textContent = 'Login / Sign Up';
+      }
+
+      document.getElementById('btn-owner-panel').classList.toggle('hidden', !state.account.isOwner);
+      document.getElementById('btn-home-owner').classList.toggle('hidden', !state.account.isOwner);
+
+      document.getElementById('home-char-name').textContent = char.name;
+      document.getElementById('home-char-perk').textContent = isOneShot
+        ? '⚡ 999,999 One-Shot + ☢️ Nuke'
+        : `❤️ ${char.hp} HP • ⚡ ${char.speed} Speed`;
+      document.getElementById('home-map-name').textContent = map.name;
+
+      const modeLabels = {
+        solo: 'Solo • Free-For-All',
+        duos: 'Duos • 2-Player Squads',
+        squads: 'Squads • 4-Player Teams',
+        tdm: '6v6 TDM • Team Battle'
+      };
+      document.getElementById('home-mode-desc').textContent = modeLabels[state.gameMode] || 'Solo • Free-For-All';
+      document.getElementById('home-squad-preview').textContent =
+        state.partyMembers.length > 0
+          ? `Squad: You + ${state.partyMembers.join(', ')}`
+          : `Party: ${state.gameMode.toUpperCase()}`;
+      document.getElementById('home-lobby-type-label').textContent =
+        state.lobbyType === 'humans'
+          ? `🧑 ${srv.name} (${srv.players}/20)`
+          : '🤖 AI Bots Arena';
+
+      const nukeBtn = document.getElementById('btn-nuke');
+      if (canNuke) {
+        nukeBtn.classList.remove('hidden');
+        nukeBtn.textContent = state.nukeCooldown > 0 ? `☢️ NUKE (${Math.ceil(state.nukeCooldown)}s)` : '☢️ NUKE [N]';
+      } else {
+        nukeBtn.classList.add('hidden');
+      }
+
+      if (state.player) {
+        const hpPct = Math.max(0, Math.min(100, (state.player.hp / state.player.maxHp) * 100));
+        document.getElementById('hud-hp-bar').style.width = `${hpPct}%`;
+        document.getElementById('hud-hp-text').textContent =
+          state.account.isOwner && state.cheats.infHealth
+            ? '∞ / ∞ HP (GOD)'
+            : `${Math.max(0, Math.ceil(state.player.hp))} / ${state.player.maxHp} HP`;
+      }
+
+      const aliveEnemies = state.bots.filter(b => b.hp > 0 && !b.isAlly).length;
+      const aliveAllies = state.bots.filter(b => b.hp > 0 && b.isAlly).length;
+      const playerAlive = state.player && state.player.hp > 0 ? 1 : 0;
+      document.getElementById('hud-alive').textContent = playerAlive + aliveAllies + aliveEnemies;
+    }
+
+    // =========================================================================
+    // ARENA INITIALIZATION & MATCH FLOW
+    // =========================================================================
+    function startMatch() {
+      const char = getActiveChar();
+      const srv = getActiveServer();
+      state.matchOver = false;
+      state.kills = 0;
+      state.projectiles = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.bots = [];
+      state.obstacles = [];
+      state.nukeWaveActive = false;
+
+      document.getElementById('match-overlay').classList.add('hidden');
+      document.getElementById('match-overlay').classList.remove('flex');
+
+      const center = state.worldSize / 2;
+      const baseRadius = char.isOwnerCat && state.account.isOwner && state.cheats.giantMode ? 48 : 22;
+      state.player = {
+        x: center,
+        y: center,
+        vx: 0,
+        vy: 0,
+        radius: baseRadius,
+        angle: 0,
+        hp: char.hp,
+        maxHp: char.hp,
+        speed: char.speed,
+        color: char.color,
+        accent: char.accent,
+        isOwnerCat: !!char.isOwnerCat,
+        emoteText: '',
+        emoteTimer: 0
+      };
+
+      // Generate Ice Rocks & Golden Supply Crates
+      for (let i = 0; i < 28; i++) {
+        const isCrate = i % 3 === 0;
+        let ox = 150 + Math.random() * (state.worldSize - 300);
+        let oy = 150 + Math.random() * (state.worldSize - 300);
+        if (Math.hypot(ox - center, oy - center) < 220) {
+          ox += 280;
+        }
+        state.obstacles.push({
+          x: ox,
+          y: oy,
+          radius: isCrate ? 24 : 34 + Math.random() * 18,
+          isCrate,
+          hp: isCrate ? 60 : 999999
+        });
+      }
+
+      // Determine Allies & Enemies based on Mode & Lobby Type
+      const targetAllies =
+        state.gameMode === 'solo'
+          ? state.partyMembers.length
+          : state.gameMode === 'duos'
+          ? 1
+          : state.gameMode === 'squads'
+          ? 3
+          : 5;
+
+      const humanNames = [
+        'PolarStorm', 'FrostByte', 'IceViper', 'GlacierWolf', 'SnowBlaze',
+        'ArcticFox', 'SubZero99', 'ChillPenguin', 'BlizzardX', 'TundraKing',
+        'FrostQueen', 'IcySniper', 'NorthStar', 'PenguinLord', 'CryoNinja',
+        'SnowballPro', 'Avalanche', 'WinterHawk', 'FrozenFang'
+      ];
+      const availableSkins = ROSTER.filter(r => !r.ownerOnly);
+
+      // Spawn Allies
+      for (let i = 0; i < targetAllies; i++) {
+        const ang = (Math.PI * 2 * i) / Math.max(1, targetAllies);
+        const partyName = state.partyMembers[i];
+        const skin = availableSkins[(i + 2) % availableSkins.length];
+        const allyLabel = partyName
+          ? `🤝 ${partyName}`
+          : state.lobbyType === 'humans'
+          ? `🧑 ${humanNames[i % humanNames.length]}`
+          : `🤖 Ally #${i + 1}`;
+        state.bots.push({
+          name: allyLabel,
+          isAlly: true,
+          x: center + Math.cos(ang) * 95,
+          y: center + Math.sin(ang) * 95,
+          vx: 0,
+          vy: 0,
+          radius: 21,
+          angle: 0,
+          hp: 115,
+          maxHp: 115,
+          speed: 220,
+          color: skin.color,
+          accent: '#10b981',
+          fireTimer: 0.9 + Math.random() * 0.8,
+          moveAngle: ang,
+          aiTimer: 1.0
+        });
+      }
+
+      // Spawn Rivals (up to 20 total players in Human Servers)
+      const totalTargetPlayers =
+        state.lobbyType === 'humans'
+          ? Math.min(20, Math.max(12, srv.players))
+          : state.gameMode === 'tdm'
+          ? 12
+          : 12;
+      const enemyCount = Math.max(4, totalTargetPlayers - 1 - targetAllies);
+
+      for (let i = 0; i < enemyCount; i++) {
+        const ang = (Math.PI * 2 * i) / enemyCount + Math.random() * 0.3;
+        const dist = 480 + Math.random() * 680;
+        const ex = Math.max(90, Math.min(state.worldSize - 90, center + Math.cos(ang) * dist));
+        const ey = Math.max(90, Math.min(state.worldSize - 90, center + Math.sin(ang) * dist));
+        const skin = availableSkins[i % availableSkins.length];
+        const label =
+          state.lobbyType === 'humans'
+            ? `🧑 ${humanNames[(i + targetAllies) % humanNames.length]}#${10 + i}`
+            : `🤖 ${skin.name.split(' ')[0]} Bot #${i + 1}`;
+
+        state.bots.push({
+          name: label,
+          isAlly: false,
+          x: ex,
+          y: ey,
+          vx: 0,
+          vy: 0,
+          radius: state.cheats.tinyEnemies ? 11 : 21,
+          angle: Math.random() * Math.PI * 2,
+          hp: state.gameMode === 'tdm' ? 140 : 120,
+          maxHp: state.gameMode === 'tdm' ? 140 : 120,
+          speed: 210,
+          color: skin.color,
+          accent: skin.accent,
+          fireTimer: 0.7 + Math.random() * 1.1,
+          moveAngle: Math.random() * Math.PI * 2,
+          aiTimer: 0.8 + Math.random() * 1.4
+        });
+      }
+
+      syncHUD();
+    }
+
+    function checkMatchEnd() {
+      if (state.matchOver || !state.player) return;
+      const aliveEnemies = state.bots.filter(b => b.hp > 0 && !b.isAlly);
+
+      if (state.player.hp <= 0) {
+        state.matchOver = true;
+        document.getElementById('result-badge').textContent = 'ELIMINATED';
+        document.getElementById('result-title').textContent = 'Defeated in the Snow!';
+        document.getElementById('result-stats').textContent = `Eliminations: ${state.kills} • Total Coins: ${state.coins} 🪙`;
+        document.getElementById('match-overlay').classList.remove('hidden');
+        document.getElementById('match-overlay').classList.add('flex');
+        return;
+      }
+
+      if (aliveEnemies.length === 0) {
+        state.matchOver = true;
+        const winBonus = 500;
+        state.coins += winBonus;
+        advanceQuest('wins', 1);
+        syncHUD();
+        document.getElementById('result-badge').textContent = 'VICTORY ROYALE';
+        document.getElementById('result-title').textContent = 'Last Fighter Standing!';
+        document.getElementById('result-stats').textContent = `Eliminations: ${state.kills} • Victory Bonus: +${winBonus} 🪙`;
+        document.getElementById('match-overlay').classList.remove('hidden');
+        document.getElementById('match-overlay').classList.add('flex');
+      }
+    }
+
+    function fireProjectile(owner, angle, isPlayer, isAlly) {
+      const char = getActiveChar();
+      const isOneShot =
+        isPlayer &&
+        ((char.oneShot && state.account.isOwner) || (state.account.isOwner && state.cheats.oneShotAnySkin));
+      const damage = isOneShot ? 999999 : isPlayer ? 42 : isAlly ? 14 : 18;
+      const speed = isOneShot ? 920 : 640;
+
+      state.projectiles.push({
+        x: owner.x + Math.cos(angle) * (owner.radius + 12),
+        y: owner.y + Math.sin(angle) * (owner.radius + 12),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: isOneShot ? 9 : 6,
+        damage,
+        isPlayer,
+        isAlly,
+        shooterName: isPlayer ? state.account.username : owner.name,
+        color: isOneShot ? '#fbbf24' : isPlayer || isAlly ? '#38bdf8' : '#fb7185',
+        life: 1.6
+      });
+
+      if (isPlayer) {
+        SoundFX.shoot(isOneShot);
+      }
+    }
+
+    function triggerEmote() {
+      if (!state.player || state.player.hp <= 0) return;
+      const pick = EMOTES[Math.floor(Math.random() * EMOTES.length)];
+      state.player.emoteText = pick;
+      state.player.emoteTimer = 2.2;
+      SoundFX.emote();
+      advanceQuest('emotes', 1);
+      syncHUD();
+    }
+
+    function triggerTacticalNuke() {
+      const char = getActiveChar();
+      const canNuke = (char.hasNuke && state.account.isOwner) || state.account.isOwner || state.account.isAdmin;
+      if (!canNuke || !state.player || state.player.hp <= 0 || state.nukeCooldown > 0) return;
+
+      state.nukeCooldown = 12;
+      state.nukeFlash = 0.85;
+      state.screenShake = 0.75;
+      state.nukeWaveActive = true;
+      state.nukeWaveRadius = 30;
+      SoundFX.nuke();
+
+      let wiped = 0;
+      state.bots.forEach(bot => {
+        if (bot.hp > 0 && !bot.isAlly) {
+          bot.hp = 0;
+          wiped++;
+          state.kills++;
+          state.coins += 120;
+          advanceQuest('kills', 1);
+          spawnParticles(bot.x, bot.y, '#f97316', 18, 260);
+          addFloatingText(bot.x, bot.y - 16, '☢️ 999,999', '#fbbf24');
+        }
+      });
+
+      addKillFeed(`☢️ ${state.account.username} detonated a TACTICAL NUKE (${wiped} KOs)!`);
+      syncHUD();
+      checkMatchEnd();
+    }
+
+    // =========================================================================
+    // GAME UPDATE LOOP
+    // =========================================================================
+    function update(dt) {
+      if (!state.player) return;
+
+      // Update Kill Feed Timers
+      for (let i = state.killFeed.length - 1; i >= 0; i--) {
+        state.killFeed[i].timer -= dt;
+        if (state.killFeed[i].timer <= 0) {
+          state.killFeed.splice(i, 1);
+          renderKillFeed();
+        }
+      }
+
+      if (state.nukeCooldown > 0) {
+        state.nukeCooldown = Math.max(0, state.nukeCooldown - dt);
+        syncHUD();
+      }
+      if (state.freezeTimer > 0) {
+        state.freezeTimer = Math.max(0, state.freezeTimer - dt);
+      }
+      for (let i = state.lightningBolts.length - 1; i >= 0; i--) {
+        state.lightningBolts[i].life -= dt;
+        if (state.lightningBolts[i].life <= 0) state.lightningBolts.splice(i, 1);
+      }
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt);
+      if (state.nukeFlash > 0) state.nukeFlash = Math.max(0, state.nukeFlash - dt);
+      if (state.nukeWaveActive) {
+        state.nukeWaveRadius += 1450 * dt;
+        if (state.nukeWaveRadius > 1600) state.nukeWaveActive = false;
+      }
+
+      // Player Movement & Aiming
+      const p = state.player;
+      if (p.hp > 0 && !state.matchOver) {
+        let mx = 0;
+        let my = 0;
+        if (state.keys['KeyW'] || state.keys['ArrowUp']) my -= 1;
+        if (state.keys['KeyS'] || state.keys['ArrowDown']) my += 1;
+        if (state.keys['KeyA'] || state.keys['ArrowLeft']) mx -= 1;
+        if (state.keys['KeyD'] || state.keys['ArrowRight']) mx += 1;
+
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my);
+          mx /= len;
+          my /= len;
+        }
+
+        const speedMult = state.account.isOwner && state.cheats.superSpeed ? 1.9 : 1.0;
+        p.x = Math.max(p.radius + 10, Math.min(state.worldSize - p.radius - 10, p.x + mx * p.speed * speedMult * dt));
+        p.y = Math.max(p.radius + 10, Math.min(state.worldSize - p.radius - 10, p.y + my * p.speed * speedMult * dt));
+
+        // Camera offset to convert mouse coordinates into world space
+        const camX = p.x - state.width / 2;
+        const camY = p.y - state.height / 2;
+        p.angle = Math.atan2(state.mouse.y + camY - p.y, state.mouse.x + camX - p.x);
+
+        if (p.emoteTimer > 0) p.emoteTimer = Math.max(0, p.emoteTimer - dt);
+
+        if (state.mouse.fireTimer > 0) state.mouse.fireTimer -= dt;
+        if (state.mouse.down && state.mouse.fireTimer <= 0) {
+          fireProjectile(p, p.angle, true, true);
+          state.mouse.fireTimer = 0.18;
+        }
+      }
+
+      // AI / Human Server Fighters Update
+      state.bots.forEach(bot => {
+        if (bot.hp <= 0) return;
+
+        // Apply knockback/fling velocity decay
+        if (bot.vx || bot.vy) {
+          bot.x = Math.max(40, Math.min(state.worldSize - 40, bot.x + (bot.vx || 0) * dt));
+          bot.y = Math.max(40, Math.min(state.worldSize - 40, bot.y + (bot.vy || 0) * dt));
+          bot.vx = (bot.vx || 0) * Math.pow(0.08, dt);
+          bot.vy = (bot.vy || 0) * Math.pow(0.08, dt);
+          if (Math.hypot(bot.vx, bot.vy) < 5) {
+            bot.vx = 0;
+            bot.vy = 0;
+          }
+        }
+
+        // Skip movement/shooting if frozen by Owner Abuse Panel
+        if (!bot.isAlly && state.freezeTimer > 0) return;
+
+        // Find nearest valid target (in human servers, non-ally humans also fight each other!)
+        let nearest = null;
+        let bestDist = Infinity;
+
+        if (bot.isAlly) {
+          state.bots.forEach(other => {
+            if (other !== bot && other.hp > 0 && !other.isAlly) {
+              const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+              if (d < bestDist) {
+                bestDist = d;
+                nearest = other;
+              }
+            }
+          });
+        } else {
+          if (p.hp > 0) {
+            bestDist = Math.hypot(p.x - bot.x, p.y - bot.y);
+            nearest = p;
+          }
+          state.bots.forEach(other => {
+            if (other !== bot && other.hp > 0) {
+              if (other.isAlly || state.lobbyType === 'humans') {
+                const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+                if (d < bestDist) {
+                  bestDist = d;
+                  nearest = other;
+                }
+              }
+            }
+          });
+        }
+
+        bot.aiTimer -= dt;
+        if (bot.aiTimer <= 0) {
+          bot.aiTimer = 0.9 + Math.random() * 1.2;
+          if (nearest && bestDist < 720) {
+            const toTarget = Math.atan2(nearest.y - bot.y, nearest.x - bot.x);
+            bot.moveAngle = toTarget + (Math.random() - 0.5) * 1.1;
+          } else {
+            bot.moveAngle = Math.random() * Math.PI * 2;
+          }
+        }
+
+        bot.x = Math.max(40, Math.min(state.worldSize - 40, bot.x + Math.cos(bot.moveAngle) * bot.speed * 0.72 * dt));
+        bot.y = Math.max(40, Math.min(state.worldSize - 40, bot.y + Math.sin(bot.moveAngle) * bot.speed * 0.72 * dt));
+
+        if (nearest) {
+          bot.angle = Math.atan2(nearest.y - bot.y, nearest.x - bot.x);
+          bot.fireTimer -= dt;
+          const aggroRange = bot.isAlly ? 430 : 540;
+          if (bot.fireTimer <= 0 && bestDist < aggroRange && !state.matchOver) {
+            fireProjectile(bot, bot.angle + (Math.random() - 0.5) * 0.14, false, bot.isAlly);
+            bot.fireTimer = bot.isAlly ? 1.15 + Math.random() * 0.6 : 0.85 + Math.random() * 0.8;
+          }
+        }
+      });
+
+      // Projectiles Update & Collisions
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const proj = state.projectiles[i];
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        proj.life -= dt;
+
+        if (proj.life <= 0 || proj.x < 0 || proj.x > state.worldSize || proj.y < 0 || proj.y > state.worldSize) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Obstacle / Crate Collision
+        let hitObstacle = false;
+        for (let j = state.obstacles.length - 1; j >= 0; j--) {
+          const obs = state.obstacles[j];
+          if (Math.hypot(proj.x - obs.x, proj.y - obs.y) < obs.radius + proj.radius) {
+            hitObstacle = true;
+            spawnParticles(proj.x, proj.y, obs.isCrate ? '#fbbf24' : '#bae6fd', 6, 120);
+            if (obs.isCrate) {
+              obs.hp -= proj.damage;
+              if (obs.hp <= 0) {
+                state.obstacles.splice(j, 1);
+                if (proj.isPlayer) {
+                  state.coins += 75;
+                  state.candyCanes += 10;
+                  advanceQuest('crates', 1);
+                  addFloatingText(obs.x, obs.y, '+75 🪙 +10 🍬', '#fbbf24');
+                  syncHUD();
+                }
+              }
+            }
+            break;
+          }
+        }
+        if (hitObstacle) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Hit Player
+        if (!proj.isAlly && p.hp > 0 && Math.hypot(proj.x - p.x, proj.y - p.y) < p.radius + proj.radius) {
+          state.projectiles.splice(i, 1);
+          if (!(state.account.isOwner && state.cheats.infHealth)) {
+            p.hp -= proj.damage;
+            spawnParticles(p.x, p.y, '#ef4444', 8, 150);
+            addFloatingText(p.x, p.y - 20, `-${proj.damage}`, '#ef4444');
+            SoundFX.hit(p.hp <= 0);
+            syncHUD();
+            checkMatchEnd();
+          }
+          continue;
+        }
+
+        // Hit Bots / Human Fighters
+        let hitFighter = false;
+        for (let k = 0; k < state.bots.length; k++) {
+          const bot = state.bots[k];
+          if (bot.hp <= 0) continue;
+          if (proj.isAlly && bot.isAlly) continue;
+          if (!proj.isAlly && !bot.isAlly && state.lobbyType !== 'humans') continue;
+          if (proj.shooterName === bot.name) continue;
+
+          if (Math.hypot(proj.x - bot.x, proj.y - bot.y) < bot.radius + proj.radius) {
+            hitFighter = true;
+            bot.hp -= proj.damage;
+            spawnParticles(bot.x, bot.y, proj.color, 9, 160);
+            addFloatingText(
+              bot.x,
+              bot.y - 18,
+              proj.damage >= 999999 ? '⚡ 999,999!' : `-${proj.damage}`,
+              proj.damage >= 999999 ? '#fbbf24' : '#f87171'
+            );
+
+            if (bot.hp <= 0) {
+              if (proj.isPlayer) {
+                state.kills++;
+                state.coins += 120;
+                advanceQuest('kills', 1);
+                SoundFX.hit(true);
+              }
+              addKillFeed(`⚔️ ${proj.shooterName} eliminated ${bot.name}`);
+              syncHUD();
+              checkMatchEnd();
+            } else if (proj.isPlayer) {
+              SoundFX.hit(false);
+            }
+            break;
+          }
+        }
+        if (hitFighter) {
+          state.projectiles.splice(i, 1);
+        }
+      }
+
+      // Particles & Floating Texts
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 38 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING
+    // =========================================================================
+    function render() {
+      const map = MAPS[state.mapIndex];
+      const p = state.player;
+      if (!p) return;
+
+      ctx.save();
+      const shakeX = state.screenShake > 0 ? (Math.random() - 0.5) * 18 : 0;
+      const shakeY = state.screenShake > 0 ? (Math.random() - 0.5) * 18 : 0;
+
+      // Snow Background Gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, state.height);
+      bgGrad.addColorStop(0, map.snowTop);
+      bgGrad.addColorStop(1, map.snowBottom);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, state.width, state.height);
+
+      const camX = p.x - state.width / 2 + shakeX;
+      const camY = p.y - state.height / 2 + shakeY;
+      ctx.translate(-camX, -camY);
+
+      // Subtle Snow Grid Lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      const step = 120;
+      for (let gx = 0; gx <= state.worldSize; gx += step) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, state.worldSize);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= state.worldSize; gy += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(state.worldSize, gy);
+        ctx.stroke();
+      }
+
+      // Decorative Snowflakes & Ice Patches Across Arena
+      for (let s = 0; s < 48; s++) {
+        const sx = ((s * 397) % (state.worldSize - 180)) + 90;
+        const sy = ((s * 613) % (state.worldSize - 180)) + 90;
+        const sr = 18 + (s % 4) * 9;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, sr * 1.35, sr * 0.72, (s % 5) * 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+        ctx.fill();
+      }
+
+      // Arena Boundary Border
+      ctx.strokeStyle = map.accent;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(0, 0, state.worldSize, state.worldSize);
+
+      // Obstacles & Golden Supply Crates
+      state.obstacles.forEach(obs => {
+        if (obs.isCrate) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 3;
+          ctx.fillRect(obs.x - obs.radius, obs.y - obs.radius, obs.radius * 2, obs.radius * 2);
+          ctx.strokeRect(obs.x - obs.radius, obs.y - obs.radius, obs.radius * 2, obs.radius * 2);
+          ctx.fillStyle = '#fef3c7';
+          ctx.font = '900 14px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🪙', obs.x, obs.y + 5);
+        } else {
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+          ctx.fillStyle = map.obstacle;
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
+      });
+
+      // Draw Fighter Helper
+      const drawFighter = (f, label, isMe = false) => {
+        if (f.hp <= 0) return;
+        const r = f.radius;
+        const nowSec = performance.now() * 0.001;
+        const moveSpeed = Math.hypot(f.vx || 0, f.vy || 0);
+        const isMoving = isMe
+          ? !!(state.keys['KeyW'] || state.keys['KeyA'] || state.keys['KeyS'] || state.keys['KeyD'] ||
+               state.keys['ArrowUp'] || state.keys['ArrowDown'] || state.keys['ArrowLeft'] || state.keys['ArrowRight'])
+          : moveSpeed > 15;
+        const bouncePhase = nowSec * (isMoving ? 15 : 4.5);
+        const bounceAmp = isMoving ? 0.11 : 0.03;
+        const scaleX = 1 + Math.sin(bouncePhase) * bounceAmp;
+        const scaleY = 1 - Math.sin(bouncePhase) * bounceAmp;
+
+        if (f.isOwnerCat) {
+          // Animated Golden Owner Halo & Pulsing Ring (thousand-yard stare aura)
+          const stareTremor = Math.sin(nowSec * 38) * (isMoving ? 0.014 : 0.006);
+          const pulse = 1 + Math.sin(nowSec * 6.5) * 0.08;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, r * 1.38 * pulse, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([10, 8]);
+          ctx.lineDashOffset = -nowSec * 24;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle + stareTremor);
+          ctx.scale(scaleX, scaleY);
+
+          // Dark Striped Cat Tail & Battle Scarf Trailing Behind
+          const tailWag = Math.sin(nowSec * (isMoving ? 13 : 4.5)) * (isMoving ? 0.45 : 0.18);
+          ctx.save();
+          ctx.rotate(tailWag);
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.82, 0);
+          ctx.quadraticCurveTo(-r * 1.58, -r * 0.45, -r * 1.88, -r * 0.06);
+          ctx.lineWidth = Math.max(5.5, r * 0.28);
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#3f3a34';
+          ctx.stroke();
+          ctx.lineWidth = Math.max(2.2, r * 0.12);
+          ctx.strokeStyle = '#8d8273';
+          ctx.stroke();
+          ctx.restore();
+
+          // Heavy Olive/Steel Blaster + Muzzle Flash on Shot
+          ctx.fillStyle = '#1e241f';
+          ctx.fillRect(r * 0.65, -r * 0.26, r * 0.96, r * 0.52);
+          ctx.fillStyle = '#6b705c';
+          ctx.fillRect(r * 0.88, -r * 0.13, r * 0.8, r * 0.26);
+
+          if (isMe && state.mouse.fireTimer > 0.11) {
+            ctx.beginPath();
+            ctx.moveTo(r * 1.62, 0);
+            ctx.lineTo(r * 2.3, -r * 0.4);
+            ctx.lineTo(r * 2.02, 0);
+            ctx.lineTo(r * 2.3, r * 0.4);
+            ctx.closePath();
+            ctx.fillStyle = '#fef08a';
+            ctx.fill();
+          }
+
+          // Animated Marching Soldier Paws
+          const pawStride = isMoving ? Math.sin(bouncePhase) * r * 0.2 : 0;
+          ctx.beginPath();
+          ctx.arc(r * 0.72 + pawStride, -r * 0.44, r * 0.25, 0, Math.PI * 2);
+          ctx.arc(r * 0.72 - pawStride, r * 0.44, r * 0.25, 0, Math.PI * 2);
+          ctx.fillStyle = '#8b8378';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#292524';
+          ctx.stroke();
+
+          // Grey & Dark-Brown Tabby Fur Base with Striped Neck/Shoulder Ruff
+          const furGrad = ctx.createRadialGradient(-r * 0.15, -r * 0.15, r * 0.12, 0, 0, r * 1.05);
+          furGrad.addColorStop(0, '#a8a29e');
+          furGrad.addColorStop(0.65, '#6e655b');
+          furGrad.addColorStop(1, '#292524');
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = furGrad;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#292524';
+          ctx.stroke();
+
+          // Dark Tabby Tiger Stripes Across Fur & Collar
+          ctx.strokeStyle = 'rgba(28, 25, 23, 0.72)';
+          ctx.lineWidth = 2.6;
+          [-0.65, -0.4, -0.15, 0.1].forEach(pos => {
+            ctx.beginPath();
+            ctx.moveTo(r * pos, -r * 0.72);
+            ctx.lineTo(r * (pos + 0.08), -r * 0.34);
+            ctx.moveTo(r * pos, r * 0.72);
+            ctx.lineTo(r * (pos + 0.08), r * 0.34);
+            ctx.stroke();
+          });
+
+          // Pointed Tabby Cat Ears Poking Out Under Helmet
+          const earTwitch = Math.sin(nowSec * 3.2) > 0.92 ? 0.12 : 0;
+          const drawWarEar = side => {
+            ctx.save();
+            if (side < 0) ctx.rotate(earTwitch);
+            ctx.beginPath();
+            ctx.moveTo(r * 0.02, side * r * 0.48);
+            ctx.lineTo(-r * 0.36, side * r * 1.15);
+            ctx.lineTo(r * 0.44, side * r * 0.82);
+            ctx.closePath();
+            ctx.fillStyle = '#57534e';
+            ctx.fill();
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = '#1c1917';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(r * 0.06, side * r * 0.56);
+            ctx.lineTo(-r * 0.22, side * r * 0.96);
+            ctx.lineTo(r * 0.32, side * r * 0.76);
+            ctx.closePath();
+            ctx.fillStyle = '#d6a29e';
+            ctx.fill();
+            ctx.restore();
+          };
+          drawWarEar(-1);
+          drawWarEar(1);
+
+          // Cream & Grey Muzzle + Battle-Worn Cheek Scuff
+          ctx.beginPath();
+          ctx.arc(r * 0.36, 0, r * 0.54, 0, Math.PI * 2);
+          ctx.fillStyle = '#e7e5e4';
+          ctx.fill();
+
+          // Subtle Battle-Worn Reddish/Grey Cheek & Brow Smudge
+          ctx.beginPath();
+          ctx.arc(r * 0.38, r * 0.34, r * 0.24, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(185, 74, 72, 0.36)';
+          ctx.fill();
+
+          // Wide "Thousand-Yard Stare" Dark Eyes with Subtle Gaze Shift
+          const isBlinking = Math.sin(nowSec * 2.1) > 0.988;
+          const gazeShift = Math.sin(nowSec * 1.4) * r * 0.03;
+          [-1, 1].forEach(side => {
+            ctx.beginPath();
+            ctx.ellipse(
+              r * 0.4 + gazeShift,
+              side * r * 0.28,
+              r * 0.19,
+              isBlinking ? r * 0.025 : r * 0.16,
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.fillStyle = '#1c1917';
+            ctx.fill();
+            if (!isBlinking) {
+              // Deep pupil & faint stare glint
+              ctx.beginPath();
+              ctx.arc(r * 0.44 + gazeShift, side * r * 0.28, r * 0.085, 0, Math.PI * 2);
+              ctx.fillStyle = '#09090b';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(r * 0.47 + gazeShift, side * r * 0.24, r * 0.035, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+              ctx.fill();
+            }
+          });
+
+          // Rosy-Pinkish Cat Nose
+          ctx.beginPath();
+          ctx.moveTo(r * 0.72, 0);
+          ctx.lineTo(r * 0.56, -r * 0.11);
+          ctx.lineTo(r * 0.56, r * 0.11);
+          ctx.closePath();
+          ctx.fillStyle = '#be5a5e';
+          ctx.fill();
+
+          // Fine Whiskers & Helmet Chin Strap
+          ctx.strokeStyle = 'rgba(245, 245, 244, 0.85)';
+          ctx.lineWidth = 1.4;
+          [-1, 1].forEach(side => {
+            [-0.12, 0.06].forEach(offset => {
+              ctx.beginPath();
+              ctx.moveTo(r * 0.56, side * r * 0.34);
+              ctx.lineTo(r * 0.44, side * r * (0.9 + offset));
+              ctx.stroke();
+            });
+            // Helmet Chin Strap
+            ctx.beginPath();
+            ctx.moveTo(r * 0.22, side * r * 0.72);
+            ctx.quadraticCurveTo(r * 0.55, side * r * 0.56, r * 0.66, side * r * 0.18);
+            ctx.strokeStyle = 'rgba(41, 37, 36, 0.75)';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          });
+
+          // Dented Olive-Drab Military Helmet Over Brow & Crown
+          ctx.beginPath();
+          ctx.ellipse(r * 0.04, 0, r * 0.66, r * 0.62, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#5c634a';
+          ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = '#292524';
+          ctx.stroke();
+
+          // Helmet Dent & Front Emblem Marking
+          ctx.beginPath();
+          ctx.arc(-r * 0.08, -r * 0.18, r * 0.18, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(28, 25, 23, 0.32)';
+          ctx.fill();
+
+          ctx.fillStyle = '#a8a29e';
+          ctx.fillRect(r * 0.52, -r * 0.09, r * 0.14, r * 0.18);
+
+          ctx.restore();
+        } else {
+          // Standard Penguin Fighter Body
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = f.color;
+          ctx.fill();
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = isMe ? '#fbbf24' : f.accent;
+          ctx.stroke();
+
+          // Belly Patch
+          ctx.beginPath();
+          ctx.arc(f.x + Math.cos(f.angle) * 4, f.y + Math.sin(f.angle) * 4, r * 0.56, 0, Math.PI * 2);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+
+          // Blaster Barrel
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(r - 4, -5, 18, 10);
+          ctx.restore();
+        }
+
+        // Frozen Ice Block Overlay if Frozen by Owner Abuse
+        if (!f.isAlly && !isMe && state.freezeTimer > 0) {
+          ctx.fillStyle = 'rgba(103, 232, 249, 0.55)';
+          ctx.strokeStyle = '#cffafe';
+          ctx.lineWidth = 3;
+          ctx.fillRect(f.x - r - 4, f.y - r - 4, (r + 4) * 2, (r + 4) * 2);
+          ctx.strokeRect(f.x - r - 4, f.y - r - 4, (r + 4) * 2, (r + 4) * 2);
+        }
+
+        // Nameplate & Health Bar
+        ctx.font = f.isOwnerCat ? '900 13px Inter, sans-serif' : '800 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = f.isOwnerCat ? '#b45309' : '#0f172a';
+        ctx.fillText(f.isOwnerCat ? `👑 ${label}` : label, f.x, f.y - r - 14);
+
+        const barW = Math.max(44, r * 2);
+        const hpRatio = Math.max(0, Math.min(1, f.hp / f.maxHp));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.fillRect(f.x - barW / 2, f.y - r - 10, barW, 5);
+        ctx.fillStyle = f.isAlly || isMe ? '#10b981' : '#ef4444';
+        ctx.fillRect(f.x - barW / 2, f.y - r - 10, barW * hpRatio, 5);
+
+        if (f.emoteTimer > 0 && f.emoteText) {
+          ctx.font = '900 13px Inter, sans-serif';
+          ctx.fillStyle = '#7c3aed';
+          ctx.fillText(f.emoteText, f.x, f.y - r - 30);
+        }
+      };
+
+      state.bots.forEach(bot => drawFighter(bot, bot.name, false));
+      drawFighter(p, state.account.username || 'You', true);
+
+      // Projectiles
+      state.projectiles.forEach(proj => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius + 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+        ctx.fillStyle = proj.color;
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      // Full-Screen Nuke Flash Overlay
+      if (state.nukeFlash > 0) {
+        ctx.fillStyle = `rgba(254, 240, 138, ${state.nukeFlash * 0.55})`;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // UI MODALS, SHOP, QUESTS, FRIENDS, SERVERS & OWNER PANEL
+    // =========================================================================
+    function openAuthModal(mode = 'login') {
+      state.authMode = mode;
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('auth-username').value = '';
+      document.getElementById('auth-email').value = '';
+      document.getElementById('auth-password').value = '';
+      document.getElementById('auth-owner-pass').value = '';
+      document.getElementById('auth-status').textContent = '';
+
+      const isSignup = mode === 'signup';
+      document.getElementById('signup-email-wrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('signup-platform-wrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('btn-auth-submit').textContent = isSignup ? 'Create Account & Play' : 'Login to Game';
+      document.getElementById('tab-login').className = isSignup
+        ? 'py-2 rounded-lg text-xs font-black text-slate-300 hover:text-white'
+        : 'py-2 rounded-lg text-xs font-black bg-sky-500 text-slate-950';
+      document.getElementById('tab-signup').className = isSignup
+        ? 'py-2 rounded-lg text-xs font-black bg-emerald-400 text-slate-950'
+        : 'py-2 rounded-lg text-xs font-black text-slate-300 hover:text-white';
+      document.getElementById('btn-close-auth').classList.toggle('hidden', !state.account.loggedIn);
+    }
+
+    document.getElementById('tab-login').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('tab-signup').addEventListener('click', () => openAuthModal('signup'));
+    document.getElementById('btn-auth').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('btn-home-auth').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('btn-close-auth').addEventListener('click', () => {
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('flex');
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const uname = document.getElementById('auth-username').value.trim();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const platform = document.getElementById('auth-platform').value;
+      const ownerKey = document.getElementById('auth-owner-pass').value.trim();
+      const statusEl = document.getElementById('auth-status');
+
+      if (!uname || !pass) {
+        statusEl.textContent = 'Please enter both username and passkey.';
+        return;
+      }
+
+      if (state.authMode === 'signup') {
+        if (state.users.some(u => u.username.toLowerCase() === uname.toLowerCase())) {
+          statusEl.textContent = 'Username already taken. Try another or Login.';
+          return;
+        }
+        const verifiedOwner = ownerKey === state.ownerPassKey;
+        const newUser = {
+          username: uname,
+          email,
+          password: pass,
+          platform,
+          isOwner: verifiedOwner,
+          isAdmin: verifiedOwner
+        };
+        state.users.push(newUser);
+        state.account = {
+          username: newUser.username,
+          platform,
+          isOwner: verifiedOwner,
+          isAdmin: verifiedOwner,
+          loggedIn: true
+        };
+      } else {
+        const found = state.users.find(
+          u => u.username.toLowerCase() === uname.toLowerCase() && u.password === pass
+        );
+        if (!found) {
+          statusEl.textContent = 'Invalid username or passkey.';
+          return;
+        }
+        const verifiedOwner = found.isOwner && (ownerKey === '' || ownerKey === state.ownerPassKey) || ownerKey === state.ownerPassKey;
+        if (ownerKey !== '' && ownerKey !== state.ownerPassKey) {
+          statusEl.textContent = 'Invalid Owner Key.';
+          return;
+        }
+        state.account = {
+          username: found.username,
+          platform: found.platform || 'Web Browser',
+          isOwner: verifiedOwner,
+          isAdmin: found.isAdmin || verifiedOwner,
+          loggedIn: true
+        };
+      }
+
+      if (state.account.isOwner) {
+        if (!state.unlockedSkins.includes('soldier_cat')) {
+          state.unlockedSkins.push('soldier_cat');
+        }
+        state.selectedCharId = 'soldier_cat';
+      }
+
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('flex');
+      document.getElementById('home-overlay').classList.remove('hidden');
+      document.getElementById('home-overlay').classList.add('flex');
+      syncHUD();
+      startMatch();
+    });
+
+    // Skin Shop Drawer
+    function renderSkinShop() {
+      const grid = document.getElementById('skin-grid');
+      grid.innerHTML = ROSTER.map(c => {
+        const isLockedOwner = c.ownerOnly && !state.account.isOwner;
+        const owned = !isLockedOwner && (state.unlockedSkins.includes(c.id) || (c.ownerOnly && state.account.isOwner));
+        const equipped = state.selectedCharId === c.id;
+        return `
+          <div class="rounded-xl bg-slate-900/90 border ${equipped ? 'border-amber-400' : 'border-slate-700'} p-3 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between text-[10px] font-black uppercase mb-1">
+                <span class="text-sky-300">${c.rarity}</span>
+                <span class="text-slate-400">❤️ ${c.hp}</span>
+              </div>
+              <div class="text-sm font-black text-white">${c.name}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${c.oneShot ? '⚡ 999,999 One-Shot' : `Speed: ${c.speed}`}</div>
+            </div>
+            <button data-skin-id="${c.id}" class="skin-action-btn game-btn mt-3 w-full py-1.5 rounded-lg text-xs font-black ${
+              isLockedOwner
+                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                : equipped
+                ? 'bg-amber-400 text-slate-950'
+                : owned
+                ? 'bg-sky-500 text-slate-950'
+                : 'bg-emerald-400 text-slate-950'
+            }">
+              ${isLockedOwner ? '🔒 Owner Only' : equipped ? 'Equipped ✓' : owned ? 'Equip' : `Buy ${c.cost} 🪙`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.skin-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-skin-id');
+          const item = ROSTER.find(r => r.id === id);
+          if (!item || (item.ownerOnly && !state.account.isOwner)) return;
+          const owned = state.unlockedSkins.includes(id) || (item.ownerOnly && state.account.isOwner);
+          if (!owned) {
+            if (state.coins < item.cost) return;
+            state.coins -= item.cost;
+            state.unlockedSkins.push(id);
+          }
+          state.selectedCharId = id;
+          renderSkinShop();
+          syncHUD();
+          startMatch();
+        });
+      });
+    }
+
+    // Quests Modal
+    function renderQuests() {
+      const list = document.getElementById('quests-list');
+      list.innerHTML = QUESTS_TEMPLATE.map(q => {
+        const prog = Math.min(q.target, state.questStats[q.type] || 0);
+        const done = state.claimedQuests.includes(q.id);
+        return `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-700 p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-black text-white">${q.title}</div>
+              <div class="text-xs text-slate-400">${q.desc} (${prog}/${q.target})</div>
+            </div>
+            <span class="px-3 py-1 rounded-lg text-xs font-black ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-400/20 text-amber-300'}">
+              ${done ? 'Claimed ✓' : `+${q.reward} 🪙`}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Friends & Squad Modal
+    function renderFriendsModal() {
+      document.getElementById('party-mode-badge').textContent = `Mode: ${state.gameMode.toUpperCase()}`;
+      const partyEl = document.getElementById('party-members-list');
+      const members = [state.account.username || 'You', ...state.partyMembers];
+      partyEl.innerHTML = members
+        .map(m => `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-400/40 text-xs font-bold text-cyan-200">🐧 ${escapeHtml(m)}</span>`)
+        .join('');
+
+      const reqList = document.getElementById('incoming-requests-list');
+      const reqItems = [
+        ...state.incomingFriendRequests.map(r => ({ kind: 'friend', username: r.username })),
+        ...state.incomingSquadRequests.map(r => ({ kind: 'squad', username: r.username }))
+      ];
+      reqList.innerHTML =
+        reqItems.length === 0
+          ? '<div class="text-xs text-slate-500">No pending incoming requests.</div>'
+          : reqItems
+              .map(
+                r => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-amber-400/30">
+                <span class="text-xs font-bold text-white">${escapeHtml(r.username)} sent a ${r.kind === 'friend' ? 'Friend' : 'Squad'} request</span>
+                <div class="flex gap-1.5">
+                  <button data-accept-kind="${r.kind}" data-accept-user="${escapeHtml(r.username)}" class="accept-req-btn px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 text-xs font-black">Accept</button>
+                </div>
+              </div>
+            `
+              )
+              .join('');
+
+      reqList.querySelectorAll('.accept-req-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const kind = btn.getAttribute('data-accept-kind');
+          const uname = btn.getAttribute('data-accept-user');
+          if (kind === 'friend') {
+            state.incomingFriendRequests = state.incomingFriendRequests.filter(r => r.username !== uname);
+            if (!state.friends.some(f => f.username === uname)) {
+              state.friends.push({ username: uname, status: 'Online', skinId: 'ice_emperor' });
+            }
+          } else {
+            state.incomingSquadRequests = state.incomingSquadRequests.filter(r => r.username !== uname);
+            if (!state.partyMembers.includes(uname) && state.partyMembers.length < 3) {
+              state.partyMembers.push(uname);
+            }
+          }
+          renderFriendsModal();
+          syncHUD();
+        });
+      });
+
+      const friendsList = document.getElementById('friends-list');
+      friendsList.innerHTML = state.friends
+        .map(f => {
+          const inParty = state.partyMembers.includes(f.username);
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-700">
+              <div>
+                <div class="text-xs font-black text-white">${escapeHtml(f.username)}</div>
+                <div class="text-[10px] text-emerald-300">${f.status}</div>
+              </div>
+              <button data-invite-friend="${escapeHtml(f.username)}" class="invite-squad-btn px-3 py-1 rounded-lg text-xs font-black ${
+                inParty ? 'bg-slate-700 text-slate-300' : 'bg-cyan-400 text-slate-950'
+              }">
+                ${inParty ? 'In Squad ✓' : 'Send Squad Req'}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      friendsList.querySelectorAll('.invite-squad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uname = btn.getAttribute('data-invite-friend');
+          if (state.partyMembers.includes(uname) || state.partyMembers.length >= 3) return;
+          document.getElementById('friends-status-msg').textContent = `Sent squad request to ${uname}...`;
+          setTimeout(() => {
+            if (!state.partyMembers.includes(uname) && state.partyMembers.length < 3) {
+              state.partyMembers.push(uname);
+              document.getElementById('friends-status-msg').textContent = `${uname} accepted your squad request!`;
+              renderFriendsModal();
+              syncHUD();
+            }
+          }, 600);
+        });
+      });
+    }
+
+    document.getElementById('add-friend-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('friend-username-input');
+      const uname = input.value.trim();
+      if (!uname) return;
+      input.value = '';
+      document.getElementById('friends-status-msg').textContent = `Friend request sent to ${uname}!`;
+      setTimeout(() => {
+        if (!state.friends.some(f => f.username.toLowerCase() === uname.toLowerCase())) {
+          state.friends.push({ username: uname, status: 'Online', skinId: 'street_penguin' });
+          document.getElementById('friends-status-msg').textContent = `${uname} accepted your friend request!`;
+          renderFriendsModal();
+        }
+      }, 650);
+    });
+
+    // 20-Player Human Servers Modal
+    function renderServersModal() {
+      const list = document.getElementById('servers-list');
+      list.innerHTML = state.servers
+        .map(s => {
+          const active = s.id === state.selectedServerId;
+          return `
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/90 border ${active ? 'border-emerald-400' : 'border-slate-700'}">
+              <div>
+                <div class="text-sm font-black text-white">${s.name}</div>
+                <div class="text-xs text-slate-400">${s.region} • Ping: ${s.ping}</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-black text-emerald-300">${s.players}/${s.maxPlayers} Players</span>
+                <button data-server-id="${s.id}" class="select-server-btn game-btn px-3.5 py-1.5 rounded-lg text-xs font-black ${
+                  active ? 'bg-emerald-400 text-slate-950' : 'bg-sky-500 text-slate-950'
+                }">
+                  ${active ? 'Connected ✓' : 'Join Server'}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      list.querySelectorAll('.select-server-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedServerId = btn.getAttribute('data-server-id');
+          state.lobbyType = 'humans';
+          renderServersModal();
+          syncHUD();
+          startMatch();
+        });
+      });
+    }
+
+    // Owner Panel Renderer & Controls
+    function renderOwnerPanel() {
+      document.getElementById('cheat-inf-hp-status').textContent = state.cheats.infHealth ? 'ON' : 'OFF';
+      document.getElementById('cheat-one-shot-status').textContent = state.cheats.oneShotAnySkin ? 'ON' : 'OFF';
+      document.getElementById('cheat-super-speed-status').textContent = state.cheats.superSpeed ? 'ON' : 'OFF';
+      document.getElementById('abuse-giant-status').textContent = state.cheats.giantMode ? 'ON' : 'OFF';
+      document.getElementById('abuse-tiny-status').textContent = state.cheats.tinyEnemies ? 'ON' : 'OFF';
+
+      const list = document.getElementById('admin-users-list');
+      list.innerHTML = state.users
+        .map(
+          u => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs">
+            <span class="font-bold text-white">${escapeHtml(u.username)} ${u.isOwner ? '👑 (OWNER)' : u.isAdmin ? '🛡️ (ADMIN)' : ''}</span>
+            <div class="flex gap-1.5">
+              <button data-toggle-admin="${escapeHtml(u.username)}" class="toggle-admin-btn px-2.5 py-1 rounded bg-purple-500/30 text-purple-200 font-bold">
+                ${u.isAdmin ? 'Revoke Admin' : 'Make Admin'}
+              </button>
+              <button data-toggle-owner="${escapeHtml(u.username)}" class="toggle-owner-btn px-2.5 py-1 rounded bg-amber-400/30 text-amber-200 font-bold">
+                ${u.isOwner ? 'Revoke Owner' : 'Make Owner'}
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      list.querySelectorAll('.toggle-admin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uname = btn.getAttribute('data-toggle-admin');
+          const u = state.users.find(x => x.username === uname);
+          if (u) {
+            u.isAdmin = !u.isAdmin;
+            renderOwnerPanel();
+          }
+        });
+      });
+
+      list.querySelectorAll('.toggle-owner-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uname = btn.getAttribute('data-toggle-owner');
+          const u = state.users.find(x => x.username === uname);
+          if (u) {
+            u.isOwner = !u.isOwner;
+            if (u.isOwner) u.isAdmin = true;
+            renderOwnerPanel();
+          }
+        });
+      });
+    }
+
+    // Navigation & Modal Button Listeners
+    document.getElementById('btn-home').addEventListener('click', () => {
+      document.getElementById('home-overlay').classList.remove('hidden');
+      document.getElementById('home-overlay').classList.add('flex');
+    });
+    document.getElementById('btn-play-now').addEventListener('click', () => {
+      document.getElementById('home-overlay').classList.add('hidden');
+      document.getElementById('home-overlay').classList.remove('flex');
+      startMatch();
+    });
+    document.getElementById('btn-restart').addEventListener('click', startMatch);
+    document.getElementById('btn-play-again').addEventListener('click', startMatch);
+
+    const cycleMap = () => {
+      state.mapIndex = (state.mapIndex + 1) % MAPS.length;
+      syncHUD();
+    };
+    document.getElementById('btn-switch-map').addEventListener('click', cycleMap);
+    document.getElementById('btn-home-map').addEventListener('click', cycleMap);
+
+    // Mode & Lobby Buttons
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.gameMode = btn.getAttribute('data-mode');
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const active = b.getAttribute('data-mode') === state.gameMode;
+          b.className = active
+            ? 'mode-btn game-btn py-2 px-2 rounded-xl text-xs font-black bg-sky-500 text-slate-950 border border-sky-300'
+            : 'mode-btn game-btn py-2 px-2 rounded-xl text-xs font-black bg-slate-900/90 text-slate-300 border border-slate-700';
+        });
+        syncHUD();
+      });
+    });
+
+    document.querySelectorAll('.lobby-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.lobbyType = btn.getAttribute('data-lobby');
+        document.querySelectorAll('.lobby-type-btn').forEach(b => {
+          const active = b.getAttribute('data-lobby') === state.lobbyType;
+          b.className = active
+            ? 'lobby-type-btn game-btn py-2 px-2.5 rounded-xl text-xs font-black bg-emerald-400 text-slate-950 border border-emerald-200'
+            : 'lobby-type-btn game-btn py-2 px-2.5 rounded-xl text-xs font-black bg-slate-900/90 text-slate-300 border border-slate-700';
+        });
+        syncHUD();
+      });
+    });
+
+    // Drawers Open/Close
+    const openShop = () => {
+      renderSkinShop();
+      document.getElementById('skin-drawer').classList.remove('hidden');
+      document.getElementById('skin-drawer').classList.add('flex');
+    };
+    document.getElementById('btn-toggle-skins').addEventListener('click', openShop);
+    document.getElementById('btn-home-skins').addEventListener('click', openShop);
+    document.getElementById('btn-close-skins').addEventListener('click', () => {
+      document.getElementById('skin-drawer').classList.add('hidden');
+      document.getElementById('skin-drawer').classList.remove('flex');
+    });
+
+    const openQuests = () => {
+      renderQuests();
+      document.getElementById('quests-modal').classList.remove('hidden');
+      document.getElementById('quests-modal').classList.add('flex');
+    };
+    document.getElementById('btn-quests').addEventListener('click', openQuests);
+    document.getElementById('btn-home-quests').addEventListener('click', openQuests);
+    document.getElementById('btn-close-quests').addEventListener('click', () => {
+      document.getElementById('quests-modal').classList.add('hidden');
+      document.getElementById('quests-modal').classList.remove('flex');
+    });
+
+    const openFriends = () => {
+      renderFriendsModal();
+      document.getElementById('friends-modal').classList.remove('hidden');
+      document.getElementById('friends-modal').classList.add('flex');
+    };
+    document.getElementById('btn-friends').addEventListener('click', openFriends);
+    document.getElementById('btn-home-friends').addEventListener('click', openFriends);
+    document.getElementById('btn-close-friends').addEventListener('click', () => {
+      document.getElementById('friends-modal').classList.add('hidden');
+      document.getElementById('friends-modal').classList.remove('flex');
+    });
+
+    const openServers = () => {
+      renderServersModal();
+      document.getElementById('servers-modal').classList.remove('hidden');
+      document.getElementById('servers-modal').classList.add('flex');
+    };
+    document.getElementById('btn-servers').addEventListener('click', openServers);
+    document.getElementById('btn-home-servers').addEventListener('click', openServers);
+    document.getElementById('btn-close-servers').addEventListener('click', () => {
+      document.getElementById('servers-modal').classList.add('hidden');
+      document.getElementById('servers-modal').classList.remove('flex');
+    });
+
+    const openOwner = () => {
+      if (!state.account.isOwner) return;
+      renderOwnerPanel();
+      document.getElementById('owner-modal').classList.remove('hidden');
+      document.getElementById('owner-modal').classList.add('flex');
+    };
+    document.getElementById('btn-owner-panel').addEventListener('click', openOwner);
+    document.getElementById('btn-home-owner').addEventListener('click', openOwner);
+    document.getElementById('btn-close-owner').addEventListener('click', () => {
+      document.getElementById('owner-modal').classList.add('hidden');
+      document.getElementById('owner-modal').classList.remove('flex');
+    });
+
+    // Owner Panel Cheat Buttons
+    document.getElementById('cheat-inf-hp').addEventListener('click', () => {
+      state.cheats.infHealth = !state.cheats.infHealth;
+      renderOwnerPanel();
+      syncHUD();
+    });
+    document.getElementById('cheat-one-shot').addEventListener('click', () => {
+      state.cheats.oneShotAnySkin = !state.cheats.oneShotAnySkin;
+      renderOwnerPanel();
+      syncHUD();
+    });
+    document.getElementById('cheat-super-speed').addEventListener('click', () => {
+      state.cheats.superSpeed = !state.cheats.superSpeed;
+      renderOwnerPanel();
+    });
+    document.getElementById('cheat-nuke-now').addEventListener('click', () => {
+      state.nukeCooldown = 0;
+      document.getElementById('owner-modal').classList.add('hidden');
+      document.getElementById('owner-modal').classList.remove('flex');
+      triggerTacticalNuke();
+    });
+    document.getElementById('cheat-add-coins').addEventListener('click', () => {
+      state.coins += 10000;
+      syncHUD();
+    });
+    document.getElementById('cheat-add-canes').addEventListener('click', () => {
+      state.candyCanes += 1000;
+      syncHUD();
+    });
+    document.getElementById('cheat-unlock-all').addEventListener('click', () => {
+      state.unlockedSkins = ROSTER.map(r => r.id);
+      document.getElementById('owner-panel-msg').textContent = 'Unlocked all penguins & skins!';
+    });
+    document.getElementById('cheat-full-heal').addEventListener('click', () => {
+      if (state.player) state.player.hp = state.player.maxHp;
+      syncHUD();
+    });
+
+    // Owner Abuse Panel Event Listeners
+    document.getElementById('abuse-giant-mode').addEventListener('click', () => {
+      state.cheats.giantMode = !state.cheats.giantMode;
+      if (state.player) {
+        state.player.radius = state.cheats.giantMode ? 48 : 22;
+      }
+      addKillFeed(`👑 ${state.account.username} toggled Giant Titan Mode (${state.cheats.giantMode ? 'ON' : 'OFF'})!`);
+      renderOwnerPanel();
+    });
+
+    document.getElementById('abuse-freeze-all').addEventListener('click', () => {
+      state.freezeTimer = 6.0;
+      SoundFX.emote();
+      addKillFeed(`🧊 ${state.account.username} FROZE every rival in the arena!`);
+      document.getElementById('owner-panel-msg').textContent = 'All enemies frozen for 6 seconds!';
+    });
+
+    document.getElementById('abuse-fling-all').addEventListener('click', () => {
+      if (!state.player) return;
+      state.screenShake = 0.45;
+      SoundFX.nuke();
+      state.bots.forEach(bot => {
+        if (bot.hp > 0 && !bot.isAlly) {
+          const ang = Math.atan2(bot.y - state.player.y, bot.x - state.player.x);
+          bot.vx = Math.cos(ang) * 1650;
+          bot.vy = Math.sin(ang) * 1650;
+          spawnParticles(bot.x, bot.y, '#fbbf24', 10, 220);
+        }
+      });
+      addKillFeed(`🌪️ ${state.account.username} FLUNG all rivals across the map!`);
+      document.getElementById('owner-panel-msg').textContent = 'Blasted all rivals flying!';
+    });
+
+    document.getElementById('abuse-black-hole').addEventListener('click', () => {
+      if (!state.player) return;
+      state.bots.forEach(bot => {
+        if (bot.hp > 0 && !bot.isAlly) {
+          const ang = Math.random() * Math.PI * 2;
+          bot.x = Math.max(60, Math.min(state.worldSize - 60, state.player.x + Math.cos(ang) * 95));
+          bot.y = Math.max(60, Math.min(state.worldSize - 60, state.player.y + Math.sin(ang) * 95));
+          spawnParticles(bot.x, bot.y, '#c084fc', 10, 180);
+        }
+      });
+      addKillFeed(`🌀 ${state.account.username} pulled every rival into a Gravity Vortex!`);
+      document.getElementById('owner-panel-msg').textContent = 'All enemies teleported right around you!';
+    });
+
+    document.getElementById('abuse-lightning-storm').addEventListener('click', () => {
+      const aliveEnemies = state.bots.filter(b => b.hp > 0 && !b.isAlly);
+      if (aliveEnemies.length === 0) return;
+      const victim = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
+      victim.hp = 0;
+      state.kills++;
+      state.coins += 120;
+      state.screenShake = 0.4;
+      state.lightningBolts.push({ x: victim.x, y: victim.y, life: 0.55 });
+      spawnParticles(victim.x, victim.y, '#fef08a', 20, 260);
+      addFloatingText(victim.x, victim.y - 20, '⚡ SMITED!', '#fef08a');
+      addKillFeed(`⚡ ${state.account.username} SMITED ${victim.name} with Owner Lightning!`);
+      SoundFX.hit(true);
+      syncHUD();
+      checkMatchEnd();
+    });
+
+    document.getElementById('abuse-tiny-enemies').addEventListener('click', () => {
+      state.cheats.tinyEnemies = !state.cheats.tinyEnemies;
+      state.bots.forEach(bot => {
+        if (!bot.isAlly) {
+          bot.radius = state.cheats.tinyEnemies ? 11 : 21;
+        }
+      });
+      addKillFeed(`🐜 ${state.account.username} shrunk all rivals (${state.cheats.tinyEnemies ? 'ON' : 'OFF'})!`);
+      renderOwnerPanel();
+    });
+
+    document.getElementById('admin-grant-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const uname = document.getElementById('admin-target-username').value.trim();
+      if (!uname) return;
+      let user = state.users.find(u => u.username.toLowerCase() === uname.toLowerCase());
+      if (!user) {
+        user = { username: uname, email: '', password: '123', platform: 'Web Browser', isOwner: false, isAdmin: true };
+        state.users.push(user);
+      } else {
+        user.isAdmin = true;
+      }
+      document.getElementById('admin-target-username').value = '';
+      document.getElementById('owner-panel-msg').textContent = `Granted Admin to ${user.username}!`;
+      renderOwnerPanel();
+    });
+
+    document.getElementById('btn-grant-owner-user').addEventListener('click', () => {
+      const uname = document.getElementById('admin-target-username').value.trim();
+      if (!uname) return;
+      let user = state.users.find(u => u.username.toLowerCase() === uname.toLowerCase());
+      if (!user) {
+        user = { username: uname, email: '', password: '123', platform: 'Web Browser', isOwner: true, isAdmin: true };
+        state.users.push(user);
+      } else {
+        user.isOwner = true;
+        user.isAdmin = true;
+      }
+      document.getElementById('admin-target-username').value = '';
+      document.getElementById('owner-panel-msg').textContent = `Granted Owner to ${user.username}!`;
+      renderOwnerPanel();
+    });
+
+    // Action Buttons & Mouse Input
+    document.getElementById('btn-emote').addEventListener('click', triggerEmote);
+    document.getElementById('btn-nuke').addEventListener('click', triggerTacticalNuke);
+
+    canvas.addEventListener('mousemove', e => {
+      state.mouse.x = e.clientX;
+      state.mouse.y = e.clientY;
+    });
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) {
+        state.mouse.down = true;
+        state.mouse.x = e.clientX;
+        state.mouse.y = e.clientY;
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      state.mouse.down = false;
+    });
+
+    // Chat Box Controls & Quick Messages
+    const chatInput = document.getElementById('chat-input');
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value);
+      chatInput.value = '';
+      chatInput.blur();
+    });
+
+    document.querySelectorAll('[data-quick-chat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sendChatMessage(btn.getAttribute('data-quick-chat'));
+      });
+    });
+
+    document.getElementById('btn-toggle-chat').addEventListener('click', () => {
+      state.chatMinimized = !state.chatMinimized;
+      document.getElementById('chat-body').classList.toggle('hidden', state.chatMinimized);
+      document.getElementById('btn-toggle-chat').textContent = state.chatMinimized ? '+' : '−';
+    });
+
+    // Keyboard Controls (WASD/Arrows, E Emote, N Nuke, Enter Chat)
+    window.addEventListener('keydown', e => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if (e.key === 'Enter' && !isTyping) {
+        e.preventDefault();
+        if (state.chatMinimized) {
+          state.chatMinimized = false;
+          document.getElementById('chat-body').classList.remove('hidden');
+          document.getElementById('btn-toggle-chat').textContent = '−';
+        }
+        chatInput.focus();
+        return;
+      }
+
+      if (isTyping) {
+        if (e.key === 'Escape') {
+          document.activeElement.blur();
+        }
+        return;
+      }
+
+      state.keys[e.code] = true;
+      if (e.code === 'KeyE') triggerEmote();
+      if (e.code === 'KeyN') triggerTacticalNuke();
+    });
+
+    window.addEventListener('keyup', e => {
+      state.keys[e.code] = false;
+    });
+
+    // Initialize Chat, Login Prompt & Main Game Loop
+    window.onload = function () {
+      renderChatMessages();
+      openAuthModal('login');
+      startMatch();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
